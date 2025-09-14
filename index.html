@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Мобільний розклад — осінь 2025 (PWA, 1 файл)</title>
+<style>
+  :root{
+    --bg:#0f1115; --panel:#171a21; --muted:#8a93a5; --text:#e9edf1; --accent:#5dd4b6; --accent-2:#6aa8ff; --warn:#ffb86b; --ok:#7ad685; --danger:#ff6a6a;
+    --card:#1b1f27; --card-hover:#202532; --border:#2a2f3b; --focus:#80ffe4;
+    --shadow: 0 6px 18px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--bg);color:var(--text);font:16px/1.4 system-ui, -apple-system, Segoe UI, Roboto, Inter, "Noto Sans", Arial}
+  a{color:var(--accent)}
+  .app{max-width:960px;margin:0 auto;padding:12px}
+  header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg,var(--bg),rgba(15,17,21,.92) 60%, rgba(15,17,21,0));backdrop-filter:saturate(1.2) blur(6px);}
+  .topbar{display:flex;gap:8px;align-items:center;padding:10px 0}
+  .title{font-weight:700;font-size:18px;letter-spacing:.2px}
+  .spacer{flex:1}
+  .pill{display:inline-flex;gap:6px;align-items:center;padding:6px 10px;border:1px solid var(--border);border-radius:999px;background:var(--panel);color:var(--text)}
+  input[type="search"], input[type="date"], select, button{font:inherit}
+  input[type="search"], input[type="date"], select{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:10px 12px;outline:none;box-shadow:none;min-width:0}
+  input[type="search"]{width:100%}
+  .grid{display:grid;gap:10px}
+  .controls{display:grid;grid-template-columns:1fr;gap:8px;padding-bottom:10px}
+  .view-tabs{display:flex;gap:6px;flex-wrap:wrap}
+  .tab{cursor:pointer;border:1px solid var(--border);background:var(--panel);color:var(--text);padding:8px 12px;border-radius:10px}
+  .tab[aria-selected="true"]{background:var(--accent-2);color:#0a0f16;border-color:transparent;font-weight:600}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .btn{cursor:pointer;border:1px solid var(--border);background:var(--panel);color:var(--text);padding:8px 12px;border-radius:10px}
+  .btn:focus-visible{outline:2px solid var(--focus); outline-offset:2px}
+  .btn.primary{background:var(--accent);color:#042016;border-color:transparent;font-weight:600}
+  .btn.ghost{background:transparent}
+  .btn-group{display:flex;gap:6px}
+  .legend{color:var(--muted);font-size:12px}
+  .cards{display:grid;gap:10px}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px;box-shadow:var(--shadow)}
+  .card:hover{background:var(--card-hover)}
+  .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .course{font-weight:700}
+  .muted{color:var(--muted)}
+  .badge{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--border);background:var(--panel);color:var(--text);padding:2px 8px;border-radius:999px;font-size:12px}
+  .badge.ok{background:rgba(122,214,133,.15);border-color:rgba(122,214,133,.4)}
+  .badge.warn{background:rgba(255,184,107,.12);border-color:rgba(255,184,107,.4)}
+  .badge.blue{background:rgba(106,168,255,.12);border-color:rgba(106,168,255,.4)}
+  .line{height:1px;background:var(--border);margin:10px 0}
+  .note{width:100%;min-height:40px;background:var(--panel);border:1px solid var(--border);border-radius:10px;color:var(--text);padding:8px}
+  .read{display:flex;gap:8px;align-items:center}
+  .read input{width:18px;height:18px}
+  .dimmed{opacity:.5;filter:grayscale(1)}
+  .empty{color:var(--muted);text-align:center;padding:30px}
+  .week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+  .weekday{display:grid;gap:8px}
+  .weekday>h3{margin:0;font-size:14px;color:var(--muted)}
+  .sticky-sub{position:sticky;top:64px;z-index:4;background:var(--bg);padding:6px 0}
+  /* Фокус для доступності */
+  :focus-visible{outline:2px solid var(--focus); outline-offset:2px}
+  @media (min-width:740px){ .controls{grid-template-columns:1fr 1fr} }
+</style>
+<link id="manifestLink" rel="manifest" href="#">
+</head>
+<body>
+<main class="app" role="main">
+  <header>
+    <div class="topbar" role="banner">
+      <div class="title" aria-live="polite">Мобільний розклад — осінь 2025</div>
+      <div class="spacer"></div>
+      <button class="btn ghost" id="btnInstall" hidden aria-label="Встановити застосунок">Встановити</button>
+      <button class="btn ghost" id="btnToday" aria-label="Перейти на сьогодні">Сьогодні</button>
+    </div>
+    <div class="controls" role="region" aria-label="Панель керування розкладом">
+      <div class="view-tabs" role="tablist" aria-label="Режими перегляду">
+        <button class="tab" role="tab" id="tab-day" aria-selected="true" data-view="day">День</button>
+        <button class="tab" role="tab" id="tab-week" aria-selected="false" data-view="week">Тиждень</button>
+        <button class="tab" role="tab" id="tab-agenda" aria-selected="false" data-view="agenda">Agenda</button>
+      </div>
+      <div class="toolbar" role="group" aria-label="Фільтри та пошук">
+        <input id="search" type="search" placeholder="Пошук: курс, група, аудиторія…" aria-label="Пошук по розкладу" />
+        <label class="pill" title="Показувати лише невичитані">
+          <input id="onlyUnread" type="checkbox" aria-checked="false" aria-label="Лише невичитані" />
+          Лише невичитані
+        </label>
+        <input id="datePicker" type="date" aria-label="Швидкий перехід на дату" />
+      </div>
+      <div class="legend" id="envHint">Позначай «Вичитано» — я зберігаю стан і нотатки локально, офлайн.</div>
+    </div>
+  </header>
+
+  <section id="content" class="grid" aria-live="polite"></section>
+</main>
+
+<script>
+/* =========================
+   1) ДАНІ РОЗКЛАДУ (вшиті)
+   ========================= */
+const YEAR = 2025;
+const toDate = s => { const [dd,mm]=s.split('.').map(Number); return new Date(YEAR, mm-1, dd); };
+const fmtDate = dt => dt.toLocaleDateString('uk-UA', {weekday:'long', day:'2-digit', month:'2-digit'});
+const fmtISO  = dt => dt.toISOString().slice(0,10);
+
+// Серії дат
+const MON_0900_LECT = ["01.09","08.09","15.09","22.09","29.09","06.10","13.10","20.10","27.10","03.11","10.11"].map(toDate);
+const MON_1230_PRACT = ["08.09","15.09","22.09","29.09","06.10","13.10","20.10","27.10","03.11","10.11","17.11"].map(toDate);
+const MON_1410_AI_TM74 = ["08.09","15.09","22.09","29.09","06.10","13.10","20.10","27.10"].map(toDate);
+
+const TUE_0900_KUK_LECT = ["02.09","09.09","16.09","23.09","30.09","07.10","14.10","21.10","28.10","04.11","11.11","18.11"].map(toDate);
+const TUE_1230_KUK_SET1 = ["02.09","16.09","30.09"].map(toDate);
+const TUE_1230_KUK_SET2 = ["09.09","23.09","07.10"].map(toDate);
+
+const WED_0900_AI_KUK = ["01.10","08.10","15.10","22.10","29.10","05.11","12.11","19.11"].map(toDate);
+const WED_1040_AI_TBA34 = ["10.09","17.09","24.09","01.10","08.10","15.10","22.10","29.10"].map(toDate);
+const WED_1230_AI_TBO44_TBF64 = ["10.09","17.09","24.09","01.10","08.10","15.10","22.10","29.10"].map(toDate);
+const WED_1410_SOC_FKITB = ["24.09","01.10","08.10","15.10","22.10","29.10","05.11","12.11","19.11"].map(toDate);
+
+const THU_0900_AI_TBR14 = ["11.09","18.09","25.09","02.10","09.10","16.10","23.10","30.10"].map(toDate);
+const THU_1040_AI_TBRA24_TBZ54 = ["11.09","18.09","25.09","02.10","09.10","16.10","23.10","30.10"].map(toDate);
+const THU_1230_AI_KUK = ["02.10","09.10","16.10","23.10","30.10","06.11","13.11","20.11"].map(toDate);
+
+const FRI_0900_KUK_SOC = ["05.09","12.09","19.09","26.09","03.10","10.10","17.10","24.10","31.10","07.11","14.11","21.11"].map(toDate);
+const FRI_1040_KUK_SOC_2 = ["05.09","12.09","19.09","26.09","03.10","10.10","17.10","24.10","31.10","07.11","14.11","21.11"].map(toDate);
+const FRI_1230_KUK_SOC_3 = ["03.10","10.10","17.10"].map(toDate);
+
+const events = [];
+const pushSeries = (dates, base) => dates.forEach(dt => events.push({...base, date: fmtISO(dt), weekday: dt.getDay()}));
+
+// Понеділок
+pushSeries(MON_0900_LECT, {idPrefix:'MON0900SOC', start:'09:00', end:'10:20', title:'Соціальні комунікації', groups:'ФКіТБ+ФPRЖІП (ІКД-25, ІКД-15, ТБР-15, ТБРа-35, ТБА-45, ТБО-55, ТБФ-75, ТБЗ-65, 174 осіб)', kind:'Лекція', place:'', tags:['офлайн']});
+pushSeries(MON_1230_PRACT, {idPrefix:'MON1230SOC', start:'12:30', end:'13:50', title:'Соціальні комунікації', groups:'ФКіТБ', kind:'Практика', place:'606 ауд (брати ключ); відвідування в Мудл', tags:['офлайн']});
+pushSeries(MON_1410_AI_TM74, {idPrefix:'MON1410AI', start:'14:10', end:'15:30', title:'Штучний інтелект та креатив', groups:'ТМК-74 (19 осіб)', kind:'Практика', place:'ауд.414', tags:['офлайн']});
+
+// Вівторок
+pushSeries(TUE_0900_KUK_LECT, {idPrefix:'TUE0900KUKSOC', start:'09:00', end:'10:20', title:'КУК Соціальні комунікації онлайн', groups:'Коледжі: ГРС, КН, Т, ДХМг, кіно, ІБАС, Послуги краси, Дизайн', kind:'Лекція', place:'Онлайн', tags:['онлайн']});
+pushSeries(TUE_1230_KUK_SET1, {idPrefix:'TUE1230KUK1', start:'12:30', end:'13:50', title:'КУК Соціальні комунікації онлайн', groups:'Ж, ПР, ГРС, ГРТС, ІМ, ДХМг, ДХМс, ДХМоС, ТЕС — сет 1', kind:'Лекція', place:'Онлайн', tags:['онлайн']});
+pushSeries(TUE_1230_KUK_SET2, {idPrefix:'TUE1230KUK2', start:'12:30', end:'13:50', title:'КУК Соціальні комунікації онлайн', groups:'ТА, РЕМС, ТБА, ТБР, ТБО, ТБРА, ТБФ, ТБЗ, СХ — сет 2', kind:'Лекція', place:'Онлайн', tags:['онлайн']});
+
+// Середа
+pushSeries(WED_0900_AI_KUK, {idPrefix:'WED0900AIKUK', start:'09:00', end:'10:20', title:'КУК Штучний інтелект та креатив', groups:'ПР-15, Ж-15 КУК', kind:'Практика', place:'ауд.504 КУК', tags:['офлайн']});
+pushSeries(WED_1040_AI_TBA34, {idPrefix:'WED1040AITBA', start:'10:40', end:'12:00', title:'Штучний інтелект та креатив', groups:'ТБА-34 (19 осіб)', kind:'Практика', place:'ауд.414', tags:['офлайн']});
+pushSeries(WED_1230_AI_TBO44_TBF64, {idPrefix:'WED1230AITBOF', start:'12:30', end:'13:50', title:'Штучний інтелект та креатив', groups:'ТБО-44 + ТБФ-64 (20 осіб)', kind:'Практика', place:'ауд.414', tags:['офлайн']});
+pushSeries(WED_1410_SOC_FKITB, {idPrefix:'WED1410SOC', start:'14:10', end:'15:30', title:'Соціальні комунікації', groups:'ФКіТБ', kind:'Практика', place:'', tags:['офлайн']});
+
+// Четвер
+pushSeries(THU_0900_AI_TBR14, {idPrefix:'THU0900AITBR', start:'09:00', end:'10:20', title:'Штучний інтелект та креатив', groups:'ТБР-14 (25 осіб)', kind:'Практика', place:'ауд.412 (ключ на вахті)', tags:['офлайн']});
+pushSeries(THU_1040_AI_TBRA24_TBZ54, {idPrefix:'THU1040AITBRAZ', start:'10:40', end:'12:00', title:'Штучний інтелект та креатив', groups:'ТБРа-24 + ТБЗ-54 (34 осіб)', kind:'Практика', place:'ауд.412', tags:['офлайн']});
+pushSeries(THU_1230_AI_KUK, {idPrefix:'THU1230AIKUK', start:'12:30', end:'13:50', title:'КУК Штучний інтелект та креатив', groups:'КУК', kind:'Практика', place:'ауд.504 КУК', tags:['офлайн']});
+
+// Пʼятниця
+pushSeries(FRI_0900_KUK_SOC, {idPrefix:'FRI0900KUKSOC', start:'09:00', end:'10:20', title:'КУК Соціальні комунікації онлайн', groups:'Ж, ПР, ГРС, ГРТС, ІМ, ДХМг, ДХМс, ДХМоС, ТЕС', kind:'Лекція', place:'Онлайн', tags:['онлайн']});
+pushSeries(FRI_1040_KUK_SOC_2, {idPrefix:'FRI1040KUKSOC2', start:'10:40', end:'12:00', title:'КУК Соціальні комунікації онлайн', groups:'ТА, РЕМС, ТБА, ТБР, ТБО, ТБРА, ТБФ, ТБЗ, СХ', kind:'Лекція', place:'Онлайн', tags:['онлайн']});
+pushSeries(FRI_1230_KUK_SOC_3, {idPrefix:'FRI1230KUKSOC3', start:'12:30', end:'13:50', title:'КУК Соціальні комунікації онлайн', groups:'Коледжі (добірка): ГРС, КН, Т, ДХМг, кіно, ІБАС, Послуги краси, Дизайн', kind:'Лекція', place:'Онлайн', tags:['онлайн']});
+
+let seq=0; events.forEach(e=>{ e.id = `${e.idPrefix}_${e.date}_${e.start}_${seq++}` });
+
+/* =========================
+   2) СТАН (localStorage)
+   ========================= */
+const LS_KEY = 'schedule_v2_state';
+const load = () => { try { return JSON.parse(localStorage.getItem(LS_KEY)||'{}'); } catch { return {}; } };
+const save = s => localStorage.setItem(LS_KEY, JSON.stringify(s));
+let state = load();
+if(!state.read) state.read = {};
+if(!state.notes) state.notes = {};
+
+/* =========================
+   3) В’Ю-МОДЕЛЬ
+   ========================= */
+let currentView = 'day';
+let currentDate = new Date();
+let onlyUnread = false;
+let searchQuery = '';
+
+const $ = sel => document.querySelector(sel);
+const elContent = $('#content');
+const elSearch = $('#search');
+const elOnlyUnread = $('#onlyUnread');
+const elDatePicker = $('#datePicker');
+const elInstall = $('#btnInstall');
+const elEnvHint = $('#envHint');
+
+elDatePicker.valueAsDate = currentDate;
+$('#btnToday').addEventListener('click', ()=>{ currentDate = new Date(); elDatePicker.valueAsDate = currentDate; render(); });
+
+for (const tab of document.querySelectorAll('.tab')){
+  tab.addEventListener('click', ()=>{
+    document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected','false'));
+    tab.setAttribute('aria-selected','true');
+    currentView = tab.dataset.view; render();
+  })
+}
+
+elSearch.addEventListener('input', (e)=>{ searchQuery = e.target.value.trim().toLowerCase(); render(); });
+elOnlyUnread.addEventListener('change', (e)=>{ onlyUnread = e.target.checked; render(); });
+elDatePicker.addEventListener('change', e=>{ currentDate = e.target.valueAsDate || currentDate; render(); });
+
+function matchSearch(ev){ if(!searchQuery) return true; const hay = `${ev.title} ${ev.groups} ${ev.kind} ${ev.place}`.toLowerCase(); return hay.includes(searchQuery); }
+function matchUnread(ev){ return !onlyUnread || !state.read[ev.id]; }
+
+function render(){ if(currentView==='day') renderDay(); else if(currentView==='week') renderWeek(); else renderAgenda(); }
+
+function renderDay(){
+  const iso = fmtISO(currentDate);
+  const list = events.filter(e=> e.date===iso).filter(matchSearch).filter(matchUnread).sort((a,b)=> a.start.localeCompare(b.start));
+  elContent.innerHTML = '';
+  const frag = document.createDocumentFragment();
+  const h = document.createElement('div'); h.className = 'sticky-sub'; h.innerHTML = `<div class="pill" aria-live="polite">${fmtDate(currentDate)} • ${list.length||'0'} пар(и)</div>`; frag.appendChild(h);
+  if(!list.length){ frag.appendChild(empty('Сьогодні занять не знайдено. Спробуй інший день або зніми фільтри.')); elContent.replaceChildren(frag); return; }
+  list.forEach(ev=> frag.appendChild(card(ev)));
+  elContent.replaceChildren(frag);
+}
+
+function renderWeek(){
+  const day = (currentDate.getDay()+6)%7; // 0..6, де 0 — понеділок
+  const monday = new Date(currentDate); monday.setDate(currentDate.getDate()-day);
+  const days = [...Array(7)].map((_,i)=>{ const dt=new Date(monday); dt.setDate(monday.getDate()+i); return dt;});
+  const wrap = document.createElement('div'); wrap.className='week';
+  days.forEach(dt=>{
+    const iso = fmtISO(dt);
+    const list = events.filter(e=> e.date===iso).filter(matchSearch).filter(matchUnread).sort((a,b)=> a.start.localeCompare(b.start));
+    const col = document.createElement('div'); col.className='weekday';
+    const h3 = document.createElement('h3'); h3.textContent = fmtDate(dt); col.appendChild(h3);
+    if(!list.length){ const m = document.createElement('div'); m.className='muted'; m.textContent='–'; col.appendChild(m); }
+    list.forEach(ev=> col.appendChild(card(ev)));
+    wrap.appendChild(col);
+  });
+  elContent.replaceChildren(wrap);
+}
+
+function renderAgenda(){
+  const todayIso = fmtISO(new Date());
+  const list = events.filter(e=> e.date>=todayIso).filter(matchSearch).filter(matchUnread)
+    .sort((a,b)=> (a.date+a.start).localeCompare(b.date+b.start));
+  elContent.innerHTML = '';
+  if(!list.length){ elContent.replaceChildren(empty('Немає запланованих подій за обраними фільтрами.')); return; }
+  let cur = '';
+  const frag = document.createDocumentFragment();
+  list.forEach(ev=>{
+    if(ev.date!==cur){ cur = ev.date; const sub = document.createElement('div'); sub.className='sticky-sub'; const d = new Date(ev.date+"T00:00"); sub.innerHTML = `<div class="pill">${fmtDate(d)}</div>`; frag.appendChild(sub); }
+    frag.appendChild(card(ev));
+  });
+  elContent.replaceChildren(frag);
+}
+
+function empty(text){ const div=document.createElement('div'); div.className='empty'; div.textContent=text; return div; }
+
+function card(ev){
+  const root = document.createElement('article'); root.className='card'; root.setAttribute('role','group'); root.setAttribute('aria-label', `${ev.title}, ${ev.start}–${ev.end}`);
+  if(state.read[ev.id]) root.classList.add('dimmed');
+  const top = document.createElement('div'); top.className='row';
+  const h = document.createElement('div'); h.className='course'; h.textContent = ev.title; top.appendChild(h);
+  const b1 = document.createElement('span'); b1.className='badge blue'; b1.textContent = ev.kind; top.appendChild(b1);
+  const b2 = document.createElement('span'); b2.className='badge'; b2.textContent = `${ev.start}–${ev.end}`; top.appendChild(b2);
+  root.appendChild(top);
+  const g = document.createElement('div'); g.className='muted'; g.textContent = ev.groups; root.appendChild(g);
+  if(ev.place){ const p = document.createElement('div'); p.className='muted'; p.textContent = ev.place; root.appendChild(p); }
+  const line = document.createElement('div'); line.className='line'; root.appendChild(line);
+  const controls = document.createElement('div'); controls.className='row';
+  const read = document.createElement('label'); read.className='read'; read.innerHTML = `<input type="checkbox" aria-label="Позначити як вичитано"> <span>Вичитано</span>`;
+  const cb = read.querySelector('input'); cb.checked = !!state.read[ev.id];
+  cb.addEventListener('change', ()=>{ state.read[ev.id] = cb.checked || undefined; save(state); render(); });
+  controls.appendChild(read);
+  if(ev.tags?.length){ const tags = document.createElement('div'); tags.className='row'; ev.tags.forEach(t=>{ const x=document.createElement('span'); x.className='badge'; x.textContent = t; tags.appendChild(x); }); controls.appendChild(tags); }
+  root.appendChild(controls);
+  const note = document.createElement('textarea'); note.className='note'; note.placeholder='Короткі нотатки… (зберігається локально)'; note.value = state.notes[ev.id]||'';
+  note.addEventListener('change', ()=>{ state.notes[ev.id] = note.value||undefined; save(state); });
+  root.appendChild(note);
+  return root;
+}
+
+// Клавіатура
+window.addEventListener('keydown', (e)=>{
+  if(e.altKey && ['1','2','3'].includes(e.key)){
+    const map = { '1':'day', '2':'week', '3':'agenda' };
+    currentView = map[e.key];
+    document.querySelectorAll('.tab').forEach(t=> t.setAttribute('aria-selected', (t.dataset.view===currentView).toString()));
+    render();
+  }
+  if(e.altKey && (e.key==='ArrowLeft' || e.key==='ArrowRight')){
+    const delta = (e.key==='ArrowLeft'?-1:1);
+    if(currentView==='week') currentDate.setDate(currentDate.getDate()+7*delta); else currentDate.setDate(currentDate.getDate()+delta);
+    elDatePicker.valueAsDate = currentDate; render();
+  }
+});
+
+render();
+
+/* =========================
+   4) ДИНАМІЧНИЙ MANIFEST + ICONS
+   ========================= */
+(function makeManifest(){
+  function makeIcon(size){
+    const c=document.createElement('canvas'); c.width=c.height=size; const ctx=c.getContext('2d');
+    ctx.fillStyle='#0f1115'; ctx.fillRect(0,0,size,size);
+    const g=ctx.createLinearGradient(0,0,size,size); g.addColorStop(0,'#5dd4b6'); g.addColorStop(1,'#6aa8ff');
+    ctx.fillStyle=g; ctx.beginPath(); ctx.arc(size/2,size/2,size*0.38,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle='#0b1420'; ctx.font=`${Math.round(size*0.22)}px system-ui`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText('R', size/2, size/2+1);
+    return new Promise(res=> c.toBlob(b=> res(URL.createObjectURL(b)), 'image/png') );
+  }
+  Promise.all([192,512].map(makeIcon)).then(([i192,i512])=>{
+    const manifest = {
+      name: 'Мобільний розклад — осінь 2025',
+      short_name: 'Розклад 2025',
+      start_url: '.',
+      display: 'standalone',
+      background_color: '#0f1115',
+      theme_color: '#0f1115',
+      icons: [
+        { src: i192, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+        { src: i512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+      ]
+    };
+    const blob = new Blob([JSON.stringify(manifest)], {type:'application/manifest+json'});
+    const url = URL.createObjectURL(blob);
+    const link = document.getElementById('manifestLink'); link.href = url;
+  });
+})();
+
+/* =========================
+   5) SERVICE WORKER (Blob URL)
+   ========================= */
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e)=>{ e.preventDefault(); deferredPrompt = e; elInstall.hidden = false; });
+elInstall.addEventListener('click', async ()=>{ if(!deferredPrompt) return; deferredPrompt.prompt(); const choice = await deferredPrompt.userChoice; if(choice.outcome==='accepted'){ elInstall.hidden = true; } deferredPrompt = null; });
+
+(async function registerSW(){
+  if(!('serviceWorker' in navigator)) return;
+  if(!isSecureContext){
+    // file:// або незахищений http — SW заборонено стандартом
+    elEnvHint.textContent = 'Локальний режим: офлайн працює, стан зберігається. Для встановлення як PWA відкрий через https або localhost.';
+    return;
+  }
+  const swCode = `
+    const CACHE = 'schedule-cache-v1';
+    const CORE = [ location.pathname, location.pathname.replace(/[^/]+$/, '') || '/' ];
+    self.addEventListener('install', e=>{ e.waitUntil(caches.open(CACHE).then(c=>c.addAll(CORE)).then(()=>self.skipWaiting())); });
+    self.addEventListener('activate', e=>{ e.waitUntil(self.clients.claim()); });
+    self.addEventListener('fetch', e=>{
+      const req = e.request;
+      // Кешуємо тільки GET і той самий origin
+      if(req.method!=='GET' || new URL(req.url).origin !== self.location.origin){ return; }
+      e.respondWith(
+        caches.match(req).then(hit=> hit || fetch(req).then(res=>{
+          const copy = res.clone(); caches.open(CACHE).then(c=>c.put(req, copy)); return res; }).catch(()=> caches.match(location.pathname)) )
+      );
+    });
+  `;
+  const blob = new Blob([swCode], {type:'text/javascript'});
+  const swURL = URL.createObjectURL(blob);
+  try{
+    const reg = await navigator.serviceWorker.register(swURL, { scope: './' });
+    console.log('SW registered', reg);
+    elEnvHint.textContent = 'PWA режим: офлайн кеш, можна «Встановити» у браузері.';
+  }catch(err){ console.warn('SW error', err); }
+})();
+</script>
+</body>
+</html>
